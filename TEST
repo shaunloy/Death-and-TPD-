@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Death & TPD Coverage Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0f1e36;
+    --navy-light: #162844;
+    --navy-mid: #1e3a5f;
+    --gold: #c9a84c;
+    --gold-light: #e8c97a;
+    --gold-pale: #f5e9cc;
+    --cream: #faf7f2;
+    --slate: #8a9bb5;
+    --slate-light: #b8c5d6;
+    --white: #ffffff;
+    --red: #e05252;
+    --green: #3db87a;
+    --card-bg: rgba(255,255,255,0.03);
+    --border: rgba(201,168,76,0.2);
+    --text-primary: #faf7f2;
+    --text-secondary: #8a9bb5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--navy);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(201,168,76,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(30,58,95,0.8) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .header-inner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .brand-icon {
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--gold);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .brand-text h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--gold-light);
+    letter-spacing: 0.02em;
+  }
+
+  .brand-text p {
+    font-size: 12px;
+    color: var(--slate);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .cfp-badge {
+    background: rgba(201,168,76,0.1);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Progress Nav */
+  .progress-nav {
+    display: flex;
+    gap: 0;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .progress-nav::-webkit-scrollbar { display: none; }
+
+  .nav-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    color: var(--slate);
+    font-size: 13px;
+    font-weight: 400;
+  }
+
+  .nav-step.active {
+    color: var(--gold-light);
+    border-bottom-color: var(--gold);
+  }
+
+  .nav-step.completed {
+    color: var(--green);
+  }
+
+  .nav-step .step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    flex-shrink: 0;
+  }
+
+  .nav-step.completed .step-num {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+  }
+
+  /* Sections */
+  .section {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    margin-bottom: 32px;
+  }
+
+  .section-tag {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+
+  .section-desc {
+    font-size: 14px;
+    color: var(--slate-light);
+    margin-top: 10px;
+    line-height: 1.7;
+    max-width: 640px;
+  }
+
+  .cfp-note {
+    background: rgba(201,168,76,0.07);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+    color: var(--gold-pale);
+    line-height: 1.6;
+    margin-top: 16px;
+  }
+
+  /* Cards / Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 24px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: rgba(201,168,76,0.3); }
+
+  .card-label {
+    font-size: 12px;
+    color: var(--slate);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-label .icon {
+    font-size: 15px;
+  }
+
+  /* Input Groups */
+  .input-group {
+    margin-bottom: 20px;
+  }
+
+  .input-group:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 13px;
+    color: var(--slate-light);
+    margin-bottom: 8px;
+    font-weight: 400;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .input-row:focus-within {
+    border-color: var(--gold);
+    background: rgba(201,168,76,0.05);
+  }
+
+  .input-prefix {
+    padding: 0 12px;
+    font-size: 13px;
+    color: var(--slate);
+    font-family: 'DM Mono', monospace;
+    border-right: 1px solid rgba(255,255,255,0.08);
+    height: 42px;
+    display: flex;
+    align-items: center;
+    background: rgba(0,0,0,0.15);
+    min-width: 48px;
+  }
+
+  input[type="number"], input[type="text"], select {
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 10px 14px;
+    width: 100%;
+    height: 42px;
+  }
+
+  input[type="number"]::placeholder { color: var(--slate); font-size: 13px; }
+
+  select option { background: var(--navy-light); }
+
+  .range-wrapper {
+    position: relative;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    outline: none;
+    padding: 0;
+    height: 42px;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 5px;
+    line-height: 1.5;
+  }
+
+  /* Toggle Row */
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .toggle-row:last-child { border-bottom: none; }
+
+  .toggle-label { font-size: 14px; color: var(--text-primary); }
+  .toggle-sub { font-size: 12px; color: var(--slate); margin-top: 2px; }
+
+  .toggle {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: rgba(255,255,255,0.1);
+    border-radius: 24px;
+    transition: 0.3s;
+  }
+
+  .slider:before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    background: white;
+    border-radius: 50%;
+    left: 3px;
+    top: 3px;
+    transition: 0.3s;
+  }
+
+  .toggle input:checked + .slider { background: var(--gold); }
+  .toggle input:checked + .slider:before { transform: translateX(20px); }
+
+  /* Sub-fields that appear on toggle */
+  .sub-fields {
+    display: none;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    margin-top: 4px;
+  }
+  .sub-fields.visible { display: block; }
+
+  /* Results Panel */
+  .results-panel {
+    background: rgba(201,168,76,0.06);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 16px;
+    padding: 32px;
+    margin-top: 32px;
+  }
+
+  .results-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--gold-light);
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .result-item {
+    background: rgba(0,0,0,0.2);
+    border-radius: 10px;
+    padding: 18px;
+  }
+
+  .result-item .r-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--slate);
+    margin-bottom: 8px;
+  }
+
+  .result-item .r-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .result-item .r-sub {
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 4px;
+  }
+
+  .result-item.highlight .r-val { color: var(--gold-light); }
+  .result-item.large {
+    grid-column: 1 / -1;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.3);
+  }
+  .result-item.large .r-val { font-size: 32px; }
+
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+
+  .breakdown-table th {
+    text-align: left;
+    padding: 10px 12px;
+    color: var(--slate);
+    font-weight: 500;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+
+  .breakdown-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: var(--text-primary);
+  }
+
+  .breakdown-table td:last-child {
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    color: var(--gold-light);
+  }
+
+  .breakdown-table tr.total td {
+    border-top: 1px solid rgba(201,168,76,0.3);
+    font-weight: 600;
+    color: var(--gold-light);
+    padding-top: 16px;
+  }
+
+  .gap-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(61,184,122,0.1);
+    border: 1px solid rgba(61,184,122,0.3);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 16px;
+  }
+
+  .gap-row.deficit {
+    background: rgba(224,82,82,0.1);
+    border-color: rgba(224,82,82,0.3);
+  }
+
+  .gap-label { font-size: 14px; color: var(--text-primary); }
+  .gap-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--green);
+  }
+
+  .gap-row.deficit .gap-val { color: var(--red); }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 32px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .btn-primary {
+    background: var(--gold);
+    color: var(--navy);
+    font-weight: 600;
+  }
+
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--text-primary);
+  }
+
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold-light); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--slate);
+    padding-left: 0;
+  }
+
+  .btn-ghost:hover { color: var(--text-primary); }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: rgba(255,255,255,0.06);
+    margin: 28px 0;
+  }
+
+  /* Info tooltip */
+  .info-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(138,155,181,0.1);
+    border: 1px solid rgba(138,155,181,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--slate-light);
+    margin-top: 10px;
+  }
+
+  /* Responsive */
+  @media (max-width: 640px) {
+    .grid-3 { grid-template-columns: 1fr; }
+    .header-inner { flex-direction: column; }
+    .section-title { font-size: 22px; }
+  }
+
+  .full-width { grid-column: 1 / -1; }
+
+  /* Animated number */
+  .animated-num { transition: all 0.4s ease; }
+
+  /* Currency display */
+  .currency-fmt {
+    font-family: 'DM Mono', monospace;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div class="brand-text">
+          <h1>LifeShield Coverage Planner</h1>
+          <p>Death &amp; TPD Need-Based Analysis</p>
+        </div>
+      </div>
+      <div class="cfp-badge">CFP Standard</div>
+    </div>
+  </header>
+
+  <!-- Progress Navigation -->
+  <nav class="progress-nav" id="progressNav">
+    <div class="nav-step active" onclick="goToSection(0)">
+      <span class="step-num">1</span> Profile
+    </div>
+    <div class="nav-step" onclick="goToSection(1)">
+      <span class="step-num">2</span> Mortgage
+    </div>
+    <div class="nav-step" onclick="goToSection(2)">
+      <span class="step-num">3</span> Family Income
+    </div>
+    <div class="nav-step" onclick="goToSection(3)">
+      <span class="step-num">4</span> Spouse Retirement
+    </div>
+    <div class="nav-step" onclick="goToSection(4)">
+      <span class="step-num">5</span> Children Education
+    </div>
+    <div class="nav-step" onclick="goToSection(5)">
+      <span class="step-num">6</span> Parents Support
+    </div>
+    <div class="nav-step" onclick="goToSection(6)">
+      <span class="step-num">7</span> Liabilities &amp; Extras
+    </div>
+    <div class="nav-step" onclick="goToSection(7)">
+      <span class="step-num">8</span> Results
+    </div>
+  </nav>
+
+  <!-- SECTION 0: Profile -->
+  <div class="section active" id="sec0">
+    <div class="section-header">
+      <div class="section-tag">Step 1 of 8</div>
+      <h2 class="section-title">Personal Profile</h2>
+      <p class="section-desc">Foundational data used across all calculations. The discount rate follows CFP standard assumptions for present value of future needs.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> Need-based analysis calculates the present value of all future financial obligations, discounted at a real return rate (typically 3–5% net of inflation), reflecting what must be funded today.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label"><span class="icon">👤</span> Life Assured</div>
+        <div class="input-group">
+          <label>Current Age</label>
+          <div class="input-row">
+            <span class="input-prefix">yrs</span>
+            <input type="number" id="age" value="35" min="18" max="70" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Planned Retirement Age</label>
+          <div class="input-row">
+            <span class="input-prefix">yrs</span>
+            <input type="number" id="retireAge" value="65" min="40" max="75" oninput="updateCalc()">
+          </div>
+          <p class="hint">Years of income replacement: <strong id="workingYears">30</strong></p>
+        </div>
+        <div class="input-group">
+          <label>Annual Gross Income</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="income" value="120000" oninput="updateCalc()">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">⚙️</span> Assumptions</div>
+        <div class="input-group">
+          <label>Discount Rate (net of inflation)</label>
+          <div class="input-row">
+            <span class="input-prefix">%</span>
+            <input type="number" id="discountRate" value="4" step="0.5" min="1" max="8" oninput="updateCalc()">
+          </div>
+          <p class="hint">CFP default: 3–5%. This is the real rate used to PV all future needs.</p>
+        </div>
+        <div class="input-group">
+          <label>Income Replacement Ratio</label>
+          <div class="input-row">
+            <span class="input-prefix">%</span>
+            <input type="number" id="incomeRatio" value="70" min="50" max="100" oninput="updateCalc()">
+          </div>
+          <p class="hint">Typically 70–80% of income (survivor doesn't need 100% of joint income).</p>
+        </div>
+        <div class="input-group">
+          <label>Existing Savings / Assets</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="existingAssets" value="50000" oninput="updateCalc()">
+          </div>
+          <p class="hint">CPF OA, savings, investments that offset coverage needed.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">📋</span> Existing Coverage</div>
+        <div class="input-group">
+          <label>Current Life Insurance Coverage</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="existingLife" value="200000" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Current TPD Coverage</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="existingTPD" value="100000" oninput="updateCalc()">
+          </div>
+          <p class="hint">Include group insurance from employer.</p>
+        </div>
+        <div class="input-group">
+          <label>CPF Nomination / Death Benefit</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="cpfBenefit" value="80000" oninput="updateCalc()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cfp-note">
+      ⚠️ <strong>TPD Note:</strong> For Total &amp; Permanent Disability, the need is typically higher than death — you still have living expenses PLUS potential medical/care costs. This calculator adds a TPD loading factor (default 20%) to your death coverage need.
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="goToSection(1)">Next: Mortgage →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 1: Mortgage -->
+  <div class="section" id="sec1">
+    <div class="section-header">
+      <div class="section-tag">Step 2 of 8</div>
+      <h2 class="section-title">Home Mortgage</h2>
+      <p class="section-desc">The outstanding loan balance must be cleared so your family retains the home. Use the current outstanding amount, not the original loan.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> Mortgage is a "clean-up" need — full outstanding balance is included at face value (no discounting) since the liability must be fully settled immediately upon death/TPD.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label"><span class="icon">🏠</span> Primary Mortgage</div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Have a Home Mortgage?</div>
+            <div class="toggle-sub">HDB, private, EC loan</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="hasMortgage" checked onchange="toggleFields('mortgageFields')">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="sub-fields visible" id="mortgageFields">
+          <div class="input-group" style="padding-top:16px">
+            <label>Outstanding Mortgage Balance</label>
+            <div class="input-row">
+              <span class="input-prefix">$</span>
+              <input type="number" id="mortgage" value="450000" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>Years Remaining on Loan</label>
+            <div class="input-row">
+              <span class="input-prefix">yrs</span>
+              <input type="number" id="mortgageYears" value="25" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="hint">Note: Mortgage Reducing Term Assurance (MRTA) may already cover part of this — confirm if in force.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">🏢</span> Investment Property</div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Investment Property Loan?</div>
+            <div class="toggle-sub">2nd property, rental unit</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="hasInvProp" onchange="toggleFields('invPropFields')">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="sub-fields" id="invPropFields">
+          <div class="input-group" style="padding-top:16px">
+            <label>Outstanding Investment Property Loan</label>
+            <div class="input-row">
+              <span class="input-prefix">$</span>
+              <input type="number" id="invPropLoan" value="300000" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>Property Net Value (Market – Loan)</label>
+            <div class="input-row">
+              <span class="input-prefix">$</span>
+              <input type="number" id="invPropNet" value="200000" oninput="updateCalc()">
+            </div>
+            <p class="hint">Positive equity offsets coverage need.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(0)">← Back</button>
+      <button class="btn btn-primary" onclick="goToSection(2)">Next: Family Income →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 2: Family Income Replacement -->
+  <div class="section" id="sec2">
+    <div class="section-header">
+      <div class="section-tag">Step 3 of 8</div>
+      <h2 class="section-title">Family Income Replacement</h2>
+      <p class="section-desc">How much does your family need to maintain their living standard? This calculates the present value of annual income until your planned retirement age.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> PV of income replacement = Annual Need × [(1 – (1+r)^–n) / r], where r = discount rate and n = working years remaining. Spouse's earning capacity offsets the need.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label"><span class="icon">💰</span> Annual Family Need</div>
+        <div class="input-group">
+          <label>Annual Family Living Expenses</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="familyExpenses" value="60000" oninput="updateCalc()">
+          </div>
+          <p class="hint">Total annual household spending (not just your portion).</p>
+        </div>
+        <div class="input-group">
+          <label>Spouse's Annual Income</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="spouseIncome" value="48000" oninput="updateCalc()">
+          </div>
+          <p class="hint">Reduces the income gap that needs to be covered.</p>
+        </div>
+        <div class="input-group">
+          <label>Spouse's Working Years Remaining</label>
+          <div class="input-row">
+            <span class="input-prefix">yrs</span>
+            <input type="number" id="spouseWorkYears" value="25" oninput="updateCalc()">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">📊</span> Income Gap Preview</div>
+        <div style="margin-bottom:14px">
+          <div class="r-label" style="font-size:12px; color:var(--slate); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:6px">Annual shortfall</div>
+          <div class="currency-fmt" style="font-size:28px; color:var(--gold-light)" id="annualGapDisplay">$12,000</div>
+          <div style="font-size:12px; color:var(--slate); margin-top:4px">= Family need – Spouse income</div>
+        </div>
+        <div class="divider"></div>
+        <div style="margin-bottom:10px">
+          <div style="font-size:12px; color:var(--slate); margin-bottom:4px">PV of Income Replacement</div>
+          <div class="currency-fmt" style="font-size:22px; color:var(--text-primary)" id="pvIncomeDisplay">$—</div>
+        </div>
+        <div class="hint">This is the lump sum needed today to fund annual shortfalls for <span id="workYearsDisplay">30</span> years at the discount rate.</div>
+
+        <div class="divider"></div>
+        <div class="input-group">
+          <label>Emergency Fund Buffer (months of expenses)</label>
+          <div class="input-row">
+            <span class="input-prefix">mo</span>
+            <input type="number" id="emergencyMonths" value="6" min="3" max="24" oninput="updateCalc()">
+          </div>
+          <p class="hint">CFP standard: 3–6 months for immediate liquidity upon death.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goToSection(3)">Next: Spouse Retirement →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 3: Spouse Retirement -->
+  <div class="section" id="sec3">
+    <div class="section-header">
+      <div class="section-tag">Step 4 of 8</div>
+      <h2 class="section-title">Spouse Retirement Support</h2>
+      <p class="section-desc">If you're not around, does your spouse have enough to retire comfortably? This covers the gap after they stop working.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> Calculate the PV (at point of spouse's retirement) of the retirement income gap, then discount that back to today. Account for CPF Life payouts and existing retirement savings.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label"><span class="icon">👩</span> Spouse Profile</div>
+        <div class="input-group">
+          <label>Spouse's Current Age</label>
+          <div class="input-row">
+            <span class="input-prefix">yrs</span>
+            <input type="number" id="spouseAge" value="33" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Spouse's Retirement Age</label>
+          <div class="input-row">
+            <span class="input-prefix">yrs</span>
+            <input type="number" id="spouseRetireAge" value="62" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Life Expectancy to Plan For</label>
+          <div class="input-row">
+            <span class="input-prefix">yrs</span>
+            <input type="number" id="spouseLifeExp" value="85" oninput="updateCalc()">
+          </div>
+          <p class="hint">Singapore female life expectancy ~86. Use 90 for conservative planning.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">💼</span> Retirement Income Need</div>
+        <div class="input-group">
+          <label>Annual Retirement Expenses for Spouse</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="spouseRetireExpenses" value="36000" oninput="updateCalc()">
+          </div>
+          <p class="hint">Typically 50–70% of current expenses (lower costs in retirement).</p>
+        </div>
+        <div class="input-group">
+          <label>Expected CPF Life Annual Payout</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="cpfLifePayout" value="12000" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Spouse's Retirement Savings (CPF, SRS, Investments)</label>
+          <div class="input-row">
+            <span class="input-prefix">$</span>
+            <input type="number" id="spouseRetireSavings" value="80000" oninput="updateCalc()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goToSection(4)">Next: Children Education →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 4: Children Education -->
+  <div class="section" id="sec4">
+    <div class="section-header">
+      <div class="section-tag">Step 5 of 8</div>
+      <h2 class="section-title">Children's Education</h2>
+      <p class="section-desc">Fund each child's education through university. Use today's costs — the discount rate accounts for both inflation and investment growth.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> Education costs are discounted back to today (PV). For children not yet of university age, we also factor in the time value — a fund set aside today will grow until needed.</div>
+    </div>
+
+    <div id="childrenContainer"></div>
+
+    <button class="btn btn-outline" onclick="addChild()" style="margin-bottom:24px">+ Add Child</button>
+
+    <div class="card">
+      <div class="card-label"><span class="icon">🎓</span> Education Cost Benchmarks (Singapore)</div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap:12px; font-size:13px;">
+        <div style="padding:12px; background:rgba(255,255,255,0.04); border-radius:8px">
+          <div style="color:var(--slate); margin-bottom:4px">NUS / NTU / SMU</div>
+          <div class="currency-fmt">$30,000–$45,000</div>
+          <div style="color:var(--slate); font-size:11px; margin-top:2px">4-year programme</div>
+        </div>
+        <div style="padding:12px; background:rgba(255,255,255,0.04); border-radius:8px">
+          <div style="color:var(--slate); margin-bottom:4px">Australian University</div>
+          <div class="currency-fmt">$120,000–$160,000</div>
+          <div style="color:var(--slate); font-size:11px; margin-top:2px">Incl. living expenses</div>
+        </div>
+        <div style="padding:12px; background:rgba(255,255,255,0.04); border-radius:8px">
+          <div style="color:var(--slate); margin-bottom:4px">UK University</div>
+          <div class="currency-fmt">$180,000–$240,000</div>
+          <div style="color:var(--slate); font-size:11px; margin-top:2px">Incl. living expenses</div>
+        </div>
+        <div style="padding:12px; background:rgba(255,255,255,0.04); border-radius:8px">
+          <div style="color:var(--slate); margin-bottom:4px">US University</div>
+          <div class="currency-fmt">$250,000–$380,000</div>
+          <div style="color:var(--slate); font-size:11px; margin-top:2px">Incl. living expenses</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goToSection(5)">Next: Parents Support →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 5: Parents Support -->
+  <div class="section" id="sec5">
+    <div class="section-header">
+      <div class="section-tag">Step 6 of 8</div>
+      <h2 class="section-title">Parental Support</h2>
+      <p class="section-desc">If you currently provide or plan to provide financial support to your parents, this obligation needs to be funded.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> Parental support is often overlooked. Calculate the PV of monthly allowance commitments until parents' expected age. Also consider the "sandwich generation" risk — you may need to fund parents AND children simultaneously.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label"><span class="icon">👴</span> Your Parents</div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Support Your Parents?</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="supportParents" onchange="toggleFields('parentsFields')">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="sub-fields" id="parentsFields">
+          <div class="input-group" style="padding-top:16px">
+            <label>Monthly Allowance to Parents</label>
+            <div class="input-row">
+              <span class="input-prefix">$</span>
+              <input type="number" id="parentAllowance" value="1000" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>Parents' Average Age</label>
+            <div class="input-row">
+              <span class="input-prefix">yrs</span>
+              <input type="number" id="parentAge" value="65" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>Support Until Age</label>
+            <div class="input-row">
+              <span class="input-prefix">yrs</span>
+              <input type="number" id="parentEndAge" value="85" oninput="updateCalc()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">👵</span> In-Laws (Spouse's Parents)</div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Support In-Laws?</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="supportInLaws" onchange="toggleFields('inLawsFields')">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="sub-fields" id="inLawsFields">
+          <div class="input-group" style="padding-top:16px">
+            <label>Monthly Allowance to In-Laws</label>
+            <div class="input-row">
+              <span class="input-prefix">$</span>
+              <input type="number" id="inLawAllowance" value="800" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>In-Laws' Average Age</label>
+            <div class="input-row">
+              <span class="input-prefix">yrs</span>
+              <input type="number" id="inLawAge" value="63" oninput="updateCalc()">
+            </div>
+          </div>
+          <div class="input-group">
+            <label>Support Until Age</label>
+            <div class="input-row">
+              <span class="input-prefix">yrs</span>
+              <input type="number" id="inLawEndAge" value="85" oninput="updateCalc()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">🏥</span> Medical / Long-Term Care</div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Fund Parental Medical Costs?</div>
+            <div class="toggle-sub">Hospital, eldercare, long-term care</div>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="parentMedical" onchange="toggleFields('parentMedFields')">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="sub-fields" id="parentMedFields">
+          <div class="input-group" style="padding-top:16px">
+            <label>Estimated Medical Fund for Parents</label>
+            <div class="input-row">
+              <span class="input-prefix">$</span>
+              <input type="number" id="parentMedAmount" value="50000" oninput="updateCalc()">
+            </div>
+            <p class="hint">Lump sum to cover major medical events, long-term care facility.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(4)">← Back</button>
+      <button class="btn btn-primary" onclick="goToSection(6)">Next: Other Liabilities →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 6: Liabilities & Extras -->
+  <div class="section" id="sec6">
+    <div class="section-header">
+      <div class="section-tag">Step 7 of 8</div>
+      <h2 class="section-title">Other Liabilities &amp; Additional Needs</h2>
+      <p class="section-desc">Clean-up costs that must be settled immediately, plus items often overlooked in basic coverage planning.</p>
+      <div class="cfp-note">💡 <strong>CFP Standard:</strong> Final expenses, estate costs, and other debts are "clean-up" needs included at face value. TPD adds unique costs like home modifications and caregiver costs not present in a death scenario.</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label"><span class="icon">💳</span> Outstanding Debts</div>
+        <div class="input-group">
+          <label>Car Loan Outstanding</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="carLoan" value="0" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Personal / Renovation Loans</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="personalLoan" value="0" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Credit Card / Overdraft</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="creditCard" value="0" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Business / Partnership Loans</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="businessLoan" value="0" oninput="updateCalc()">
+          </div>
+          <p class="hint">Key-person or shareholder buyout may be separate policy.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">⚰️</span> Final &amp; Estate Expenses</div>
+        <div class="input-group">
+          <label>Final Expenses (Funeral, Legal, Estate)</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="finalExpenses" value="20000" oninput="updateCalc()">
+          </div>
+          <p class="hint">Singapore average: $15,000–$30,000. Include probate, legal fees.</p>
+        </div>
+        <div class="input-group">
+          <label>Legacy / Inheritance Goal</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="legacy" value="0" oninput="updateCalc()">
+          </div>
+          <p class="hint">Optional: Amount to leave for children beyond coverage needs.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-label"><span class="icon">♿</span> TPD-Specific Additional Costs</div>
+        <div class="input-group">
+          <label>Home Modification Costs (wheelchair, ramps)</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="homeModification" value="30000" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Annual Caregiver / Domestic Helper Cost</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="caregiverCost" value="24000" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Years of Caregiver Support Needed</label>
+          <div class="input-row"><span class="input-prefix">yrs</span>
+            <input type="number" id="caregiverYears" value="20" oninput="updateCalc()">
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Rehabilitation / Specialist Medical Costs</label>
+          <div class="input-row"><span class="input-prefix">$</span>
+            <input type="number" id="rehabCost" value="50000" oninput="updateCalc()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(5)">← Back</button>
+      <button class="btn btn-primary" onclick="goToSection(7)">View Results →</button>
+    </div>
+  </div>
+
+  <!-- SECTION 7: Results -->
+  <div class="section" id="sec7">
+    <div class="section-header">
+      <div class="section-tag">Step 8 of 8</div>
+      <h2 class="section-title">Coverage Analysis</h2>
+      <p class="section-desc">Your CFP need-based analysis results. All values are in present value terms.</p>
+    </div>
+
+    <!-- Total Coverage Needed -->
+    <div class="results-panel">
+      <div class="results-header">📊 Death Coverage Need Summary</div>
+      <div class="results-grid" id="deathResultsGrid">
+        <!-- filled by JS -->
+      </div>
+
+      <table class="breakdown-table" id="deathBreakdown">
+        <thead>
+          <tr>
+            <th>Need Category</th>
+            <th>Basis</th>
+            <th>Amount (PV)</th>
+          </tr>
+        </thead>
+        <tbody id="deathBreakdownBody">
+        </tbody>
+        <tfoot>
+          <tr class="total">
+            <td colspan="2"><strong>Total Gross Need</strong></td>
+            <td id="deathTotal">$—</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="divider"></div>
+
+      <table class="breakdown-table">
+        <thead>
+          <tr><th>Available Resources</th><th></th><th>Amount</th></tr>
+        </thead>
+        <tbody id="resourcesBody"></tbody>
+      </table>
+
+      <div class="gap-row" id="deathGapRow">
+        <div>
+          <div class="gap-label" id="deathGapLabel">Coverage Gap</div>
+          <div style="font-size:12px; color:var(--slate)">Additional life insurance recommended</div>
+        </div>
+        <div class="gap-val" id="deathGapVal">$—</div>
+      </div>
+    </div>
+
+    <!-- TPD Results -->
+    <div class="results-panel" style="margin-top:24px">
+      <div class="results-header">♿ TPD Coverage Need Summary</div>
+      <div style="font-size:13px; color:var(--slate-light); margin-bottom:16px">TPD need = Death need + TPD-specific additional costs (caregiver, rehab, home mods) + Living expenses during disability period.</div>
+      <div class="results-grid" id="tpdResultsGrid"></div>
+
+      <div class="gap-row" id="tpdGapRow">
+        <div>
+          <div class="gap-label" id="tpdGapLabel">TPD Coverage Gap</div>
+          <div style="font-size:12px; color:var(--slate)">Additional TPD insurance recommended</div>
+        </div>
+        <div class="gap-val" id="tpdGapVal">$—</div>
+      </div>
+    </div>
+
+    <!-- Advisor Notes -->
+    <div class="card" style="margin-top:24px">
+      <div class="card-label"><span class="icon">📝</span> Advisor's Review Notes</div>
+      <div id="advisorNotes" style="font-size:13px; color:var(--slate-light); line-height:1.8;">
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goToSection(6)">← Back</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+      <button class="btn btn-outline" onclick="goToSection(0)">↺ Recalculate</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ============================================================
+// State & helpers
+// ============================================================
+let children = [];
+let childCount = 0;
+
+function fmt(n) {
+  if (!n && n !== 0) return '$—';
+  const abs = Math.abs(n);
+  let str;
+  if (abs >= 1000000) str = '$' + (n/1000000).toFixed(2) + 'M';
+  else str = '$' + Math.round(n).toLocaleString();
+  return n < 0 ? str.replace('$','-$') : str;
+}
+
+function v(id, def = 0) {
+  const el = document.getElementById(id);
+  if (!el) return def;
+  const val = parseFloat(el.value);
+  return isNaN(val) ? def : val;
+}
+
+function checked(id) {
+  const el = document.getElementById(id);
+  return el ? el.checked : false;
+}
+
+function pvAnnuity(pmt, r, n) {
+  // Present value of annuity
+  if (r === 0) return pmt * n;
+  return pmt * (1 - Math.pow(1 + r, -n)) / r;
+}
+
+function pvLumpSum(fv, r, n) {
+  // PV of a lump sum received in n years
+  if (r === 0) return fv;
+  return fv / Math.pow(1 + r, n);
+}
+
+// ============================================================
+// Navigation
+// ============================================================
+let currentSection = 0;
+const totalSections = 8;
+
+function goToSection(n) {
+  document.getElementById('sec' + currentSection).classList.remove('active');
+  document.querySelectorAll('.nav-step')[currentSection].classList.remove('active');
+  if (n > currentSection) {
+    document.querySelectorAll('.nav-step')[currentSection].classList.add('completed');
+    const numEl = document.querySelectorAll('.nav-step')[currentSection].querySelector('.step-num');
+    numEl.textContent = '✓';
+  }
+  currentSection = n;
+  document.getElementById('sec' + n).classList.add('active');
+  document.querySelectorAll('.nav-step')[n].classList.add('active');
+  document.querySelectorAll('.nav-step')[n].classList.remove('completed');
+  if (n === 7) updateCalc();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================================
+// Toggle sub-fields
+// ============================================================
+function toggleFields(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.toggle('visible');
+  updateCalc();
+}
+
+// ============================================================
+// Children
+// ============================================================
+function addChild() {
+  childCount++;
+  const id = childCount;
+  children.push(id);
+  const container = document.getElementById('childrenContainer');
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.id = 'child_' + id;
+  div.style.marginBottom = '16px';
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-label"><span class="icon">👶</span> Child ${id}</div>
+      <button onclick="removeChild(${id})" style="background:none;border:none;color:var(--slate);cursor:pointer;font-size:18px">✕</button>
+    </div>
+    <div class="grid grid-3" style="gap:12px">
+      <div class="input-group">
+        <label>Child's Age</label>
+        <div class="input-row"><span class="input-prefix">yrs</span>
+          <input type="number" id="childAge_${id}" value="${id === 1 ? 5 : id === 2 ? 8 : 3}" oninput="updateCalc()">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Uni Entry Age</label>
+        <div class="input-row"><span class="input-prefix">yrs</span>
+          <input type="number" id="childUniAge_${id}" value="18" oninput="updateCalc()">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Education Fund Needed</label>
+        <div class="input-row"><span class="input-prefix">$</span>
+          <input type="number" id="childEdu_${id}" value="80000" oninput="updateCalc()">
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px; margin-top:8px">
+      <div class="input-group" style="flex:1">
+        <label>Current Education Savings</label>
+        <div class="input-row"><span class="input-prefix">$</span>
+          <input type="number" id="childSavings_${id}" value="10000" oninput="updateCalc()">
+        </div>
+      </div>
+      <div class="input-group" style="flex:1">
+        <label>Years of Support After Uni (till independence)</label>
+        <div class="input-row"><span class="input-prefix">yrs</span>
+          <input type="number" id="childSupportYrs_${id}" value="0" oninput="updateCalc()">
+        </div>
+      </div>
+    </div>
+  `;
+  container.appendChild(div);
+  updateCalc();
+}
+
+function removeChild(id) {
+  children = children.filter(c => c !== id);
+  const el = document.getElementById('child_' + id);
+  if (el) el.remove();
+  updateCalc();
+}
+
+// Initialize with 1 child
+addChild();
+
+// ============================================================
+// Main Calculation
+// ============================================================
+function updateCalc() {
+  const age = v('age', 35);
+  const retireAge = v('retireAge', 65);
+  const workYears = Math.max(retireAge - age, 0);
+  const r = v('discountRate', 4) / 100;
+  const income = v('income', 120000);
+  const incomeRatio = v('incomeRatio', 70) / 100;
+
+  // Update UI hints
+  const wyEl = document.getElementById('workingYears');
+  if (wyEl) wyEl.textContent = workYears;
+  const wyD = document.getElementById('workYearsDisplay');
+  if (wyD) wyD.textContent = workYears;
+
+  // ---- 1. MORTGAGE ----
+  let mortgageNeed = 0;
+  if (checked('hasMortgage')) {
+    mortgageNeed = v('mortgage', 0);
+  }
+  let invPropNeed = 0;
+  if (checked('hasInvProp')) {
+    const loan = v('invPropLoan', 0);
+    const net = v('invPropNet', 0);
+    invPropNeed = Math.max(loan - net, 0);
+  }
+
+  // ---- 2. INCOME REPLACEMENT ----
+  const familyExpenses = v('familyExpenses', 60000);
+  const spouseIncome = v('spouseIncome', 48000);
+  const spouseWorkYears = v('spouseWorkYears', 25);
+  const annualGap = Math.max(familyExpenses - spouseIncome, 0);
+  const emergencyMonths = v('emergencyMonths', 6);
+
+  const pvIncome = pvAnnuity(annualGap, r, workYears);
+  const emergencyFund = (familyExpenses / 12) * emergencyMonths;
+
+  if (document.getElementById('annualGapDisplay')) {
+    document.getElementById('annualGapDisplay').textContent = fmt(annualGap);
+  }
+  if (document.getElementById('pvIncomeDisplay')) {
+    document.getElementById('pvIncomeDisplay').textContent = fmt(pvIncome);
+  }
+
+  // ---- 3. SPOUSE RETIREMENT ----
+  const spouseAge = v('spouseAge', 33);
+  const spouseRetireAge = v('spouseRetireAge', 62);
+  const spouseLifeExp = v('spouseLifeExp', 85);
+  const spouseRetireExpenses = v('spouseRetireExpenses', 36000);
+  const cpfLifePayout = v('cpfLifePayout', 12000);
+  const spouseRetireSavings = v('spouseRetireSavings', 80000);
+  const spouseWorkYearsLeft = Math.max(spouseRetireAge - spouseAge, 0);
+  const spouseRetireYears = Math.max(spouseLifeExp - spouseRetireAge, 0);
+  const annualRetireGap = Math.max(spouseRetireExpenses - cpfLifePayout, 0);
+  // PV at retirement of annuity
+  const pvAtRetire = pvAnnuity(annualRetireGap, r, spouseRetireYears);
+  // Existing savings grown to retirement
+  const spouseSavingsAtRetire = spouseRetireSavings * Math.pow(1 + r, spouseWorkYearsLeft);
+  const retireShortfall = Math.max(pvAtRetire - spouseSavingsAtRetire, 0);
+  // Discount back to today
+  const pvSpouseRetire = pvLumpSum(retireShortfall, r, spouseWorkYearsLeft);
+
+  // ---- 4. CHILDREN EDUCATION ----
+  let totalChildEdu = 0;
+  children.forEach(id => {
+    const childAge = v('childAge_' + id, 5);
+    const uniAge = v('childUniAge_' + id, 18);
+    const eduCost = v('childEdu_' + id, 80000);
+    const savings = v('childSavings_' + id, 0);
+    const yearsToUni = Math.max(uniAge - childAge, 0);
+    const shortfall = Math.max(eduCost - savings, 0);
+    const pvEdu = pvLumpSum(shortfall, r, yearsToUni);
+    totalChildEdu += pvEdu;
+  });
+
+  // ---- 5. PARENTS SUPPORT ----
+  let parentNeed = 0;
+  if (checked('supportParents')) {
+    const monthly = v('parentAllowance', 1000);
+    const parentAge = v('parentAge', 65);
+    const endAge = v('parentEndAge', 85);
+    const years = Math.max(endAge - parentAge, 0);
+    parentNeed += pvAnnuity(monthly * 12, r, years);
+  }
+  if (checked('supportInLaws')) {
+    const monthly = v('inLawAllowance', 800);
+    const inLawAge = v('inLawAge', 63);
+    const endAge = v('inLawEndAge', 85);
+    const years = Math.max(endAge - inLawAge, 0);
+    parentNeed += pvAnnuity(monthly * 12, r, years);
+  }
+  if (checked('parentMedical')) {
+    parentNeed += v('parentMedAmount', 50000);
+  }
+
+  // ---- 6. LIABILITIES & EXTRAS ----
+  const carLoan = v('carLoan', 0);
+  const personalLoan = v('personalLoan', 0);
+  const creditCard = v('creditCard', 0);
+  const businessLoan = v('businessLoan', 0);
+  const finalExpenses = v('finalExpenses', 20000);
+  const legacy = v('legacy', 0);
+
+  // ---- DEATH TOTAL ----
+  const deathNeeds = {
+    'Mortgage (Primary)': mortgageNeed,
+    'Investment Property Liability': invPropNeed,
+    'Income Replacement (PV)': pvIncome,
+    'Emergency Fund': emergencyFund,
+    'Spouse Retirement Fund (PV)': pvSpouseRetire,
+    "Children's Education (PV)": totalChildEdu,
+    'Parental Support (PV)': parentNeed,
+    'Other Debts': carLoan + personalLoan + creditCard + businessLoan,
+    'Final & Estate Expenses': finalExpenses,
+    'Legacy Goal': legacy,
+  };
+
+  const totalDeathGross = Object.values(deathNeeds).reduce((a, b) => a + b, 0);
+
+  // ---- AVAILABLE RESOURCES ----
+  const existingAssets = v('existingAssets', 50000);
+  const existingLife = v('existingLife', 200000);
+  const cpfBenefit = v('cpfBenefit', 80000);
+  const totalResources = existingAssets + existingLife + cpfBenefit;
+
+  const deathGap = totalDeathGross - totalResources;
+
+  // ---- TPD NEEDS ----
+  const homeModification = v('homeModification', 30000);
+  const caregiverCost = v('caregiverCost', 24000);
+  const caregiverYears = v('caregiverYears', 20);
+  const rehabCost = v('rehabCost', 50000);
+
+  const pvCaregiver = pvAnnuity(caregiverCost, r, caregiverYears);
+  const tpdAdditional = homeModification + pvCaregiver + rehabCost;
+  const totalTPDGross = totalDeathGross + tpdAdditional;
+  const existingTPD = v('existingTPD', 100000);
+  const tpdGap = totalTPDGross - (totalResources - existingLife + existingTPD);
+
+  // ============================================================
+  // Render Results
+  // ============================================================
+  renderDeathResults(deathNeeds, totalDeathGross, totalResources, deathGap, existingLife, cpfBenefit, existingAssets);
+  renderTPDResults(totalTPDGross, totalDeathGross, tpdAdditional, tpdGap, existingTPD, totalResources, existingLife);
+  renderAdvisorNotes(deathGap, tpdGap, workYears, spouseWorkYearsLeft, children.length, checked('supportParents') || checked('supportInLaws'), checked('hasInvProp'), businessLoan);
+}
+
+function renderDeathResults(needs, total, resources, gap, existingLife, cpf, assets) {
+  const grid = document.getElementById('deathResultsGrid');
+  if (!grid) return;
+
+  grid.innerHTML = `
+    <div class="result-item large">
+      <div class="r-label">Total Death Coverage Need (Gross)</div>
+      <div class="r-val animated-num">${fmt(total)}</div>
+      <div class="r-sub">Present value of all future obligations</div>
+    </div>
+    <div class="result-item highlight">
+      <div class="r-label">Available Resources</div>
+      <div class="r-val">${fmt(resources)}</div>
+      <div class="r-sub">Assets + existing cover + CPF</div>
+    </div>
+    <div class="result-item">
+      <div class="r-label">Net Coverage Needed</div>
+      <div class="r-val">${fmt(Math.max(gap, 0))}</div>
+      <div class="r-sub">Additional life policy required</div>
+    </div>
+  `;
+
+  const tbody = document.getElementById('deathBreakdownBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  Object.entries(needs).forEach(([k, v]) => {
+    if (v <= 0) return;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${k}</td><td style="color:var(--slate);font-size:12px">PV basis</td><td>${fmt(v)}</td>`;
+    tbody.appendChild(tr);
+  });
+  const totalEl = document.getElementById('deathTotal');
+  if (totalEl) totalEl.textContent = fmt(total);
+
+  const resBod = document.getElementById('resourcesBody');
+  if (resBod) {
+    resBod.innerHTML = `
+      <tr><td>Existing Life Insurance</td><td></td><td>${fmt(existingLife)}</td></tr>
+      <tr><td>CPF Nomination / Death Benefit</td><td></td><td>${fmt(cpf)}</td></tr>
+      <tr><td>Liquid Savings / Investments</td><td></td><td>${fmt(assets)}</td></tr>
+    `;
+  }
+
+  const gapRow = document.getElementById('deathGapRow');
+  const gapLabel = document.getElementById('deathGapLabel');
+  const gapVal = document.getElementById('deathGapVal');
+  if (gapRow && gapLabel && gapVal) {
+    const surplus = gap <= 0;
+    gapRow.className = 'gap-row' + (surplus ? '' : ' deficit');
+    gapLabel.textContent = surplus ? '✅ Coverage Surplus' : '⚠️ Coverage Shortfall';
+    gapVal.textContent = fmt(Math.abs(gap));
+    gapVal.style.color = surplus ? 'var(--green)' : 'var(--red)';
+  }
+}
+
+function renderTPDResults(tpdTotal, deathTotal, additional, tpdGap, existingTPD, totalRes, existingLife) {
+  const grid = document.getElementById('tpdResultsGrid');
+  if (!grid) return;
+
+  grid.innerHTML = `
+    <div class="result-item large">
+      <div class="r-label">Total TPD Coverage Need (Gross)</div>
+      <div class="r-val animated-num">${fmt(tpdTotal)}</div>
+      <div class="r-sub">Death need + TPD-specific costs</div>
+    </div>
+    <div class="result-item">
+      <div class="r-label">Death Need (base)</div>
+      <div class="r-val">${fmt(deathTotal)}</div>
+      <div class="r-sub">From death analysis above</div>
+    </div>
+    <div class="result-item highlight">
+      <div class="r-label">TPD Additional Costs</div>
+      <div class="r-val">${fmt(additional)}</div>
+      <div class="r-sub">Caregiver + rehab + modifications</div>
+    </div>
+    <div class="result-item">
+      <div class="r-label">Existing TPD Coverage</div>
+      <div class="r-val">${fmt(existingTPD)}</div>
+    </div>
+  `;
+
+  const gapRow = document.getElementById('tpdGapRow');
+  const gapLabel = document.getElementById('tpdGapLabel');
+  const gapVal = document.getElementById('tpdGapVal');
+  if (gapRow && gapLabel && gapVal) {
+    const tpdResources = (totalRes - existingLife) + existingTPD;
+    const gap = tpdTotal - tpdResources;
+    const surplus = gap <= 0;
+    gapRow.className = 'gap-row' + (surplus ? '' : ' deficit');
+    gapLabel.textContent = surplus ? '✅ TPD Coverage Surplus' : '⚠️ TPD Coverage Shortfall';
+    gapVal.textContent = fmt(Math.abs(gap));
+    gapVal.style.color = surplus ? 'var(--green)' : 'var(--red)';
+  }
+}
+
+function renderAdvisorNotes(deathGap, tpdGap, workYears, spouseWorkYearsLeft, numChildren, supportingParents, hasInvProp, businessLoan) {
+  const el = document.getElementById('advisorNotes');
+  if (!el) return;
+  const notes = [];
+
+  if (workYears < 5) notes.push('⚠️ <strong>Short working horizon:</strong> With fewer than 5 years to retirement, focus coverage on debt clearance and spouse retirement rather than income replacement.');
+  if (tpdGap > deathGap * 1.3) notes.push('🔴 <strong>TPD gap significantly exceeds death gap:</strong> Review caregiver and rehabilitation cost assumptions — these are the key drivers. Consider a standalone TPD rider or CI policy.');
+  if (numChildren === 0) notes.push('ℹ️ <strong>No children entered:</strong> If planning for children, revisit the Education section. Future education funding can significantly impact coverage needs.');
+  if (supportingParents) notes.push('👴 <strong>Sandwich generation risk:</strong> You\'re supporting both parents and (potentially) children simultaneously. Ensure the parental support window overlaps correctly with your income replacement period.');
+  if (hasInvProp) notes.push('🏢 <strong>Investment property:</strong> Consider whether the property would be sold upon death (reducing the liability) or retained by the spouse (requiring ongoing financing). Assumptions affect coverage need materially.');
+  if (businessLoan > 0) notes.push('💼 <strong>Business liability detected:</strong> A Key Person / Shareholder Protection policy may be more appropriate than personal life cover for business debts.');
+  if (deathGap > 1000000) notes.push('📊 <strong>Large coverage gap:</strong> For gaps above $1M, consider laddering — multiple policies with different terms (20yr + 30yr) can be more cost-efficient than one large policy.');
+  notes.push('🔄 <strong>Annual review recommended:</strong> Significant life events (new child, salary increase, property purchase, inheritance) should trigger a recalculation.');
+  notes.push('💊 <strong>Critical Illness not included:</strong> This analysis covers Death &amp; TPD only. CI coverage (typically 3–5x annual income) addresses income loss during illness recovery and should be reviewed separately.');
+  notes.push('📅 <strong>Review horizon:</strong> TPD coverage typically reduces with age. Consider a 20-year term TPD policy reviewed at age 50, transitioning to CI focus.');
+
+  el.innerHTML = notes.map(n => `<div style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05)">${n}</div>`).join('');
+}
+
+// ============================================================
+// Init
+// ============================================================
+updateCalc();
+</script>
+</body>
+</html>
